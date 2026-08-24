@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#314b36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Family Meals">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Family Meal Planner</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20251f;background:#f7f5ef}
+*{box-sizing:border-box}body{margin:0;background:#f7f5ef}main{max-width:760px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+h1{font-size:28px;margin:4px 0 6px}.sub{color:#697066;margin:0 0 18px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.card,.day{background:white;border:1px solid #e3dfd5;border-radius:18px;padding:14px}.card small{display:block;color:#777;margin-bottom:5px}.card strong{font-size:18px}
+.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:15px}.tabs button,button{min-height:44px;border:0;border-radius:999px;padding:10px 15px;font-weight:700;background:#e6ebe3;color:#243227}
+.tabs button.active,.primary{background:#314b36;color:white}.panel{display:none}.panel.active{display:block}.days{display:grid;gap:10px}.day h2{font-size:18px;margin:0 0 10px}
+.row{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:center;margin:8px 0}.row label{font-size:13px;font-weight:700}
+input{width:100%;min-height:44px;border:1px solid #d8d5cc;border-radius:12px;padding:10px;font-size:16px;background:#fff;color:#20251f}
+.form{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px}.list{display:grid;gap:8px;margin-top:12px}.item{display:grid;grid-template-columns:auto 1fr auto auto;gap:9px;align-items:center;background:white;border:1px solid #e3dfd5;border-radius:14px;padding:9px}
+.item input{width:22px;min-height:22px}.done .name{text-decoration:line-through;opacity:.55}.muted{font-size:12px;color:#777}.delete{background:transparent;color:#9b423b;font-size:20px;padding:8px 12px}
+.budget{background:white;border:1px solid #e3dfd5;border-radius:18px;padding:15px}.bar{height:14px;background:#e6e4dd;border-radius:20px;overflow:hidden;margin-top:12px}.bar div{height:100%;background:#60765e;width:0}
+.notice{font-size:13px;color:#687066;margin-top:10px}.empty{text-align:center;padding:24px;color:#777;border:1px dashed #d5d1c8;border-radius:14px}
+@media(max-width:600px){.summary{grid-template-columns:1fr 1fr}.summary .card:last-child{grid-column:1/-1}.form{grid-template-columns:1fr 1fr}.form .wide,.form button{grid-column:1/-1}}
+</style>
+</head>
+<body><main>
+<h1>Family Meal Planner</h1><p class="sub">Plan Monday–Sunday meals, groceries and your weekly food budget.</p>
+<div class="summary"><div class="card"><small>Meals planned</small><strong id="mealCount">0 / 21</strong></div><div class="card"><small>Groceries</small><strong id="itemCount">0 items</strong></div><div class="card"><small>Estimated spend</small><strong id="spend">$0.00</strong></div></div>
+<div class="tabs"><button class="active" data-tab="meals">🍽 Meals</button><button data-tab="groceries">🛒 Groceries</button><button data-tab="budget">💰 Budget</button></div>
+<section id="meals" class="panel active"><div id="days" class="days"></div></section>
+<section id="groceries" class="panel"><form id="form" class="form"><input class="wide" id="name" placeholder="Grocery item" required><input id="qty" placeholder="Quantity"><input id="price" inputmode="decimal" placeholder="$ Price"><button class="primary">+ Add</button></form><div id="list" class="list"></div></section>
+<section id="budget" class="panel"><div class="budget"><label><strong>Weekly food budget</strong><input id="budgetInput" inputmode="decimal" placeholder="$250"></label><div class="bar"><div id="progress"></div></div><p id="budgetText" class="notice">Enter your weekly budget to see how you're tracking.</p></div></section>
+</main>
+<script>
+const KEY="family-meal-planner-v1";
+let state={meals:{},groceries:[],budget:""};
+try{state={...state,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"], mealTypes=["Breakfast","Lunch","Dinner"];
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(state));update()};
+const daysEl=document.querySelector("#days");
+days.forEach(day=>{const card=document.createElement("div");card.className="day";card.innerHTML=`<h2>${day}</h2>`;mealTypes.forEach(type=>{const k=day+"-"+type;const row=document.createElement("div");row.className="row";const lab=document.createElement("label");lab.textContent=type;const inp=document.createElement("input");inp.placeholder=type+" idea…";inp.value=state.meals[k]||"";inp.addEventListener("input",()=>{state.meals[k]=inp.value;save()});row.append(lab,inp);card.append(row)});daysEl.append(card)});
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===b.dataset.tab))}));
+document.querySelector("#form").addEventListener("submit",e=>{e.preventDefault();const n=document.querySelector("#name"),q=document.querySelector("#qty"),p=document.querySelector("#price");let price=parseFloat(p.value.replace(/[^0-9.]/g,""));if(!Number.isFinite(price)||price<0)price=0;state.groceries.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),name:n.value.trim(),qty:q.value.trim(),price,done:false});e.target.reset();save();render()});
+function render(){const list=document.querySelector("#list");list.innerHTML="";if(!state.groceries.length){list.innerHTML='<div class="empty">Add your first grocery item above.</div>'}state.groceries.forEach(g=>{const r=document.createElement("div");r.className="item"+(g.done?" done":"");const c=document.createElement("input");c.type="checkbox";c.checked=g.done;c.addEventListener("change",()=>{g.done=c.checked;save();render()});const w=document.createElement("div");w.innerHTML=`<div class="name"></div><div class="muted"></div>`;w.querySelector(".name").textContent=g.name;w.querySelector(".muted").textContent=g.qty||"Quantity not set";const pr=document.createElement("strong");pr.textContent="$"+Number(g.price).toFixed(2);const d=document.createElement("button");d.type="button";d.className="delete";d.textContent="×";d.addEventListener("click",()=>{state.groceries=state.groceries.filter(x=>x.id!==g.id);save();render()});r.append(c,w,pr,d);list.append(r)});update()}
+const bi=document.querySelector("#budgetInput");bi.value=state.budget||"";bi.addEventListener("input",()=>{state.budget=bi.value;save()});
+function update(){const planned=Object.values(state.meals).filter(v=>String(v).trim()).length,total=state.groceries.reduce((s,g)=>s+(Number(g.price)||0),0);document.querySelector("#mealCount").textContent=planned+" / 21";document.querySelector("#itemCount").textContent=state.groceries.length+" item"+(state.groceries.length===1?"":"s");document.querySelector("#spend").textContent="$"+total.toFixed(2);let b=parseFloat(String(state.budget).replace(/[^0-9.]/g,""));const bar=document.querySelector("#progress"),t=document.querySelector("#budgetText");if(!Number.isFinite(b)||b<=0){bar.style.width="0";t.textContent="Enter your weekly budget to see how you're tracking."}else{bar.style.width=Math.min(100,total/b*100)+"%";let rem=b-total;t.textContent=rem>=0?`$${total.toFixed(2)} estimated • $${rem.toFixed(2)} left.`:`$${total.toFixed(2)} estimated • $${Math.abs(rem).toFixed(2)} over budget.`}}
+render();
+if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
+</script></body></html>

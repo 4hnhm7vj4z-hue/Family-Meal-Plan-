@@ -1,0 +1,10 @@
+{
+  "name": "Family Meal & Grocery Planner",
+  "short_name": "Family Meals",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f5ef",
+  "theme_color": "#314b36",
+  "description": "Weekly family meals, grocery list and food budget.",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
